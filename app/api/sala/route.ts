@@ -28,6 +28,7 @@ export async function POST() {
         exp: expira,
         eject_at_room_exp: true,
         enable_prejoin_ui: true,
+        enable_chat: true,
         lang: "pt",
       },
     }),
