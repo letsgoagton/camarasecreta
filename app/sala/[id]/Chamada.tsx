@@ -3,6 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import DailyIframe, { DailyCall } from "@daily-co/daily-js";
 
+// Extrai uma mensagem legível de qualquer tipo de erro (inclusive objetos do Daily).
+function mensagemDeErro(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") {
+    const o = e as Record<string, unknown>;
+    const interno = o.error as Record<string, unknown> | undefined;
+    const texto =
+      (typeof o.errorMsg === "string" && o.errorMsg) ||
+      (typeof o.message === "string" && o.message) ||
+      (interno && typeof interno.message === "string" && interno.message) ||
+      "";
+    if (texto) return texto;
+    try {
+      return JSON.stringify(e);
+    } catch {
+      return "";
+    }
+  }
+  return "";
+}
+
 export default function Chamada({ id }: { id: string }) {
   const container = useRef<HTMLDivElement>(null);
   const [erro, setErro] = useState("");
@@ -34,13 +56,27 @@ export default function Chamada({ id }: { id: string }) {
         });
 
         frame.on("left-meeting", () => setStatus("encerrada"));
-        frame.on("error", () => setErro("Ocorreu um erro na chamada."));
+        frame.on("error", (ev) => {
+          console.error("Erro do Daily:", ev);
+          const detalhe = mensagemDeErro(ev);
+          setErro(
+            detalhe
+              ? `Ocorreu um erro na chamada: ${detalhe}`
+              : "Ocorreu um erro na chamada."
+          );
+        });
 
         await frame.join({ url: dados.url });
         if (!cancelado) setStatus("ativa");
       } catch (e) {
+        console.error("Erro ao abrir a sala:", e);
         if (!cancelado) {
-          setErro(e instanceof Error ? e.message : "Erro ao abrir a sala.");
+          const detalhe = mensagemDeErro(e);
+          setErro(
+            detalhe && detalhe !== "Erro ao abrir a sala."
+              ? `Erro ao abrir a sala: ${detalhe}`
+              : "Erro ao abrir a sala."
+          );
         }
       }
     }
@@ -66,7 +102,7 @@ export default function Chamada({ id }: { id: string }) {
   if (erro) {
     return (
       <main style={centro}>
-        <p style={{ color: "#f87171" }}>{erro}</p>
+        <p style={{ color: "#f87171", maxWidth: 480 }}>{erro}</p>
         <a href="/" style={link}>Voltar ao início</a>
       </main>
     );

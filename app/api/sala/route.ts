@@ -5,11 +5,10 @@ export const dynamic = "force-dynamic";
 // Cria uma sala nova no Daily (máximo de 2 participantes, expira em 24h).
 export async function POST() {
   const apiKey = process.env.DAILY_API_KEY;
-  const domain = process.env.DAILY_DOMAIN;
 
-  if (!apiKey || !domain) {
+  if (!apiKey) {
     return NextResponse.json(
-      { erro: "Servidor sem DAILY_API_KEY ou DAILY_DOMAIN configurados." },
+      { erro: "Servidor sem DAILY_API_KEY configurada." },
       { status: 500 }
     );
   }
@@ -38,7 +37,7 @@ export async function POST() {
     const detalhe = await resposta.text();
     console.error("Erro ao criar sala no Daily:", resposta.status, detalhe);
     return NextResponse.json(
-      { erro: "Não foi possível criar a sala." },
+      { erro: `Não foi possível criar a sala (Daily respondeu ${resposta.status}).` },
       { status: 502 }
     );
   }

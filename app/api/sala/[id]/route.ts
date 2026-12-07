@@ -9,11 +9,10 @@ export async function GET(
 ) {
   const { id } = await params;
   const apiKey = process.env.DAILY_API_KEY;
-  const domain = process.env.DAILY_DOMAIN;
 
-  if (!apiKey || !domain) {
+  if (!apiKey) {
     return NextResponse.json(
-      { erro: "Servidor sem DAILY_API_KEY ou DAILY_DOMAIN configurados." },
+      { erro: "Servidor sem DAILY_API_KEY configurada." },
       { status: 500 }
     );
   }
@@ -36,10 +35,24 @@ export async function GET(
   }
   if (!resposta.ok) {
     return NextResponse.json(
-      { erro: "Não foi possível verificar a sala." },
+      { erro: `Não foi possível verificar a sala (Daily respondeu ${resposta.status}).` },
       { status: 502 }
     );
   }
 
-  return NextResponse.json({ url: `https://${domain}.daily.co/${id}` });
+  const sala = await resposta.json();
+
+  // O Daily já devolve a URL correta da sala, com o subdomínio da sua conta.
+  let url: string | undefined = sala.url;
+  if (!url && process.env.DAILY_DOMAIN) {
+    url = `https://${process.env.DAILY_DOMAIN}.daily.co/${id}`;
+  }
+  if (!url) {
+    return NextResponse.json(
+      { erro: "O Daily não devolveu a URL da sala." },
+      { status: 502 }
+    );
+  }
+
+  return NextResponse.json({ url });
 }
